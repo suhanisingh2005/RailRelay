@@ -1,0 +1,135 @@
+{
+  "success": true,
+  "data": {
+    "train": {
+      "number": "22436",
+      "name": "New Delhi - Varanasi Vande Bharat Express",
+      "type": "Vande Bharat Express",
+      "category": "Premium",
+      "source": {
+        "code": "NDLS",
+        "name": "New Delhi",
+        "lat": 28.64177,
+        "lng": 77.22027
+      },
+      "destination": {
+        "code": "BSB",
+        "name": "Varanasi",
+        "lat": 25.32701,
+        "lng": 82.986
+      },
+      "runDays": [
+        "mon",
+        "tue",
+        "wed",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "distance": 759.3,
+      "duration": 480,
+      "avgSpeed": 94.9,
+      "maxSpeed": 106.5,
+      "totalHalts": 4,
+      "returnTrain": "22435",
+      "coachPosition": "C1-C2-C3-C4-C5-C6-C7-E1-E2-C8-C9-C10-C11-C12-C13-C14-C15-C16-C17-C18",
+      "classes": [
+        "CC"
+      ],
+      "availableClasses": [
+        "CC"
+      ],
+      "hasReversal": false,
+      "isPrsBookable": true
+    },
+    "route": [
+      {
+        "sequence": 1,
+        "station": {
+          "code": "NDLS",
+          "name": "New Delhi",
+          "lat": 28.64177,
+          "lng": 77.22027
+        },
+        "isHalt": true,
+        "platform": "16",
+        "speedToNextStationKmph": 106.5,
+        "departure": "06:00",
+        "departureDay": 1,
+        "distance": 0,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0,
+        "coachPosition": "C1-C2-C3-C4-C5-C6-C7-E1-E2-C8-C9-C10-C11-C12-C13-C14-C15-C16-C17-C18"
+      },
+      {
+        "sequence": 67,
+        "station": {
+          "code": "CNB",
+          "name": "Kanpur Central",
+          "lat": 26.454617,
+          "lng": 80.350559
+        },
+        "isHalt": true,
+        "platform": "5",
+        "speedToNextStationKmph": 98.9,
+        "arrival": "10:08",
+        "arrivalDay": 1,
+        "departure": "10:10",
+        "departureDay": 1,
+        "haltMinutes": 2,
+        "distance": 440.4,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0,
+        "coachPosition": "C1-C2-C3-C4-C5-C6-C7-E1-E2-C8-C9-C10-C11-C12-C13-C14-C15-C16-C17-C18"
+      },
+      {
+        "sequence": 97,
+        "station": {
+          "code": "PRYJ",
+          "name": "Prayagraj Jn",
+          "lat": 25.44572,
+          "lng": 81.82639
+        },
+        "isHalt": true,
+        "platform": "6",
+        "speedToNextStationKmph": 67.8,
+        "arrival": "12:08",
+        "arrivalDay": 1,
+        "departure": "12:10",
+        "departureDay": 1,
+        "haltMinutes": 2,
+        "distance": 635,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0,
+        "coachPosition": "C1-C2-C3-C4-C5-C6-C7-E1-E2-C8-C9-C10-C11-C12-C13-C14-C15-C16-C17-C18"
+      },
+      {
+        "sequence": 120,
+        "station": {
+          "code": "BSB",
+          "name": "Varanasi",
+          "lat": 25.32701,
+          "lng": 82.986
+        },
+        "isHalt": true,
+        "platform": "1",
+        "arrival": "14:00",
+        "arrivalDay": 1,
+        "distance": 759.3,
+        "isReversal": false,
+        "isReversed": false,
+        "legIndex": 0,
+        "coachPosition": "C1-C2-C3-C4-C5-C6-C7-E1-E2-C8-C9-C10-C11-C12-C13-C14-C15-C16-C17-C18"
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2026-12-18T12:08:24+05:30",
+    "traceId": "52b99a08-98bd-400f-8538-3d5c1569613c",
+    "source": "database",
+    "executionTime": 9
+  }
+}
