@@ -1,0 +1,322 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: RailRelay
+
+Parameters:
+  RailRadarApiKey:
+    Type: String
+    NoEcho: true
+  MonitorState:
+    Type: String
+    Default: ENABLED
+    AllowedValues:
+      - ENABLED
+      - DISABLED
+  SeatCounts:
+    Type: String
+    Default: "OFF"
+    AllowedValues:
+      - "ON"
+      - "OFF" 
+  AppUrl:
+    Type: String
+    Default: ""  
+  MaxActiveJourneys:
+    Type: String
+    Default: "3"             
+
+Globals:
+  Function:
+    Runtime: python3.14
+    Timeout: 30
+    MemorySize: 256
+    Environment:
+      Variables:
+        META_TABLE: prac-mode-meta
+        MONTHLY_REQUEST_LIMIT: "400"
+  HttpApi:
+    CorsConfiguration:
+      AllowOrigins:
+        - "*"
+      AllowHeaders:
+        - content-type
+      AllowMethods:
+        - GET
+        - POST
+        - OPTIONS
+    DefaultRouteSettings:
+      ThrottlingBurstLimit: 10
+      ThrottlingRateLimit: 5
+
+Resources:
+  ScheduleTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: prac-mode-schedule
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: trainNo
+          AttributeType: S
+        - AttributeName: seq
+          AttributeType: N
+      KeySchema:
+        - AttributeName: trainNo
+          KeyType: HASH
+        - AttributeName: seq
+          KeyType: RANGE
+
+  JourneyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: prac-mode-journeys
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journeyId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: journeyId
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  MetaTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: prac-mode-meta
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: prac-mode-alerts
+      DisplayName: RailRelay  
+
+  CheckJourneyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-check-journey
+      CodeUri: backend/
+      Handler: check_journey.app.handler
+      Environment:
+        Variables:
+          SCHEDULE_TABLE: !Ref ScheduleTable
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScheduleTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+      Events:
+        Journey:
+          Type: HttpApi
+          Properties:
+            Path: /journey
+            Method: POST
+
+  TrainsApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-trains-api
+      CodeUri: backend/
+      Handler: trains_api.app.handler
+      Environment:
+        Variables:
+          SCHEDULE_TABLE: !Ref ScheduleTable
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScheduleTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+      Events:
+        Lookup:
+          Type: HttpApi
+          Properties:
+            Path: /trains/{number}
+            Method: GET
+
+  RoutesApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-routes-api
+      CodeUri: backend/
+      Handler: routes_api.app.handler
+      Timeout: 29
+      Environment:
+        Variables:
+          SCHEDULE_TABLE: !Ref ScheduleTable
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScheduleTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+      Events:
+        Search:
+          Type: HttpApi
+          Properties:
+            Path: /routes
+            Method: POST
+  
+
+  AvailabilityApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-availability-api
+      CodeUri: backend/
+      Handler: availability_api.app.handler
+      Environment:
+        Variables:
+          SCHEDULE_TABLE: !Ref ScheduleTable
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+          SEAT_COUNTS: !Ref SeatCounts      
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ScheduleTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+      Events:
+        Seats:
+          Type: HttpApi
+          Properties:
+            Path: /availability
+            Method: GET
+
+  EmailsApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-emails-api
+      CodeUri: backend/
+      Handler: emails_api.app.handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AlertsTopic
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Subscribe
+                - sns:ListSubscriptionsByTopic
+              Resource: !Ref AlertsTopic
+      Events:
+        Subscribe:
+          Type: HttpApi
+          Properties:
+            Path: /email/subscribe
+            Method: POST
+        Status:
+          Type: HttpApi
+          Properties:
+            Path: /email/status
+            Method: GET
+
+  JourneysApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-journeys-api
+      CodeUri: backend/
+      Handler: journeys_api.app.handler
+      Timeout: 29
+      Environment:
+        Variables:
+          SCHEDULE_TABLE: !Ref ScheduleTable
+          JOURNEY_TABLE: !Ref JourneyTable
+          TOPIC_ARN: !Ref AlertsTopic
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+          MAX_ACTIVE_JOURNEYS: !Ref MaxActiveJourneys
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneyTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScheduleTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action: sns:ListSubscriptionsByTopic
+              Resource: !Ref AlertsTopic
+      Events:
+        Create:
+          Type: HttpApi
+          Properties:
+            Path: /journeys
+            Method: POST
+        Lookup:
+          Type: HttpApi
+          Properties:
+            Path: /journeys/lookup
+            Method: POST
+        Stop:
+          Type: HttpApi
+          Properties:
+            Path: /journeys/{id}/stop
+            Method: POST
+        SessionCode:
+          Type: HttpApi
+          Properties:
+            Path: /session/code
+            Method: POST
+        SessionOpen:
+          Type: HttpApi
+          Properties:
+            Path: /session/open
+            Method: POST
+        Mine:
+          Type: HttpApi
+          Properties:
+            Path: /journeys/mine
+            Method: POST
+
+  MonitorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: prac-mode-monitor
+      CodeUri: backend/
+      Handler: monitor.app.handler
+      Timeout: 120
+      Environment:
+        Variables:
+          SCHEDULE_TABLE: !Ref ScheduleTable
+          JOURNEY_TABLE: !Ref JourneyTable
+          TOPIC_ARN: !Ref AlertsTopic
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+          APP_URL: !Ref AppUrl          
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScheduleTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneyTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MetaTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action: sns:ListSubscriptionsByTopic
+              Resource: !Ref AlertsTopic            
+      Events:
+        Every30Min:
+          Type: Schedule
+          Properties:
+            Schedule: rate(30 minutes)
+            State: !Ref MonitorState
+
+Outputs:
+  ApiBase:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
