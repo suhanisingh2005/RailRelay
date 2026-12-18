@@ -20,7 +20,7 @@ Parameters:
       - "OFF" 
   AppUrl:
     Type: String
-    Default: ""  
+    Default: "https://railrelay.amplify.app/"  
   MaxActiveJourneys:
     Type: String
     Default: "3"             
