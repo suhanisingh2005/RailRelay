@@ -17,7 +17,7 @@ export default function App() {
     <>
       <header className="top">
         <div className="brand">
-          <img className="logo" src="/logo.png" alt="" />
+          <img className="logo" src="/logo.jpg" alt="RailRelay_logo" />
           <span>RailRelay</span>
         </div>
         <nav>
