@@ -21,7 +21,7 @@ BASE = "https://api.railradar.in"
 def get(path):
     req = urllib.request.Request(
         BASE + path,
-        headers={"Authorization": f"Bearer {KEY}", "User-Agent": "prac-mode/0.1"}, 
+        headers={"Authorization": f"Bearer {KEY}", "User-Agent": "railrelay/0.1"}, 
     ) #creates a request object
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)

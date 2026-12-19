@@ -4,7 +4,7 @@ from decimal import Decimal
 import boto3  #boto3 is the AWS SDK for Python
 
 ddb = boto3.resource("dynamodb", region_name="ap-southeast-2") 
-table = ddb.Table("prac-mode-schedule")
+table = ddb.Table("railrelay-schedule")
 
 with open("data/schedules.json") as f:
     rows = json.load(f, parse_float=Decimal)

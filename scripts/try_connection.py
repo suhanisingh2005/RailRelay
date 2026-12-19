@@ -11,7 +11,7 @@ from backend.common.logic import (
     predict_arrival, connection_status, runs_on, find_stop,
 )
 
-table = boto3.resource("dynamodb", region_name="ap-southeast-2").Table("prac-mode-schedule")
+table = boto3.resource("dynamodb", region_name="ap-southeast-2").Table("railrelay-schedule")
 
 
 def load_train(no):
@@ -39,7 +39,7 @@ for delay in (0, 20, 30, 60):
     print(f"delay {delay:>3} min -> arrive {pred:%H:%M}, next leaves {dep:%H:%M}: {status} ({slack:.0f} min spare)")
 
 
-#table.query(KeyConditionExpression=Key("trainNo").eq(no)) is a dynamoDB query operation that retrieves all items from the "prac-mode-schedule" table where the "trainNo" attribute matches the specified value.
+#table.query(KeyConditionExpression=Key("trainNo").eq(no)) is a dynamoDB query operation that retrieves all items from the "railrelay-schedule" table where the "trainNo" attribute matches the specified value.
 #table.query() returns a dictionary with a key "Items" 
 #The value of "Items" is a list of dictionaries, each representing a row in the table.
 #items.sort(key=lambda i: int(i["seq"])) sorts the list of dictionaries by the value of the "seq" attribute, which is an integer.

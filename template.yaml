@@ -32,7 +32,7 @@ Globals:
     MemorySize: 256
     Environment:
       Variables:
-        META_TABLE: prac-mode-meta
+        META_TABLE: railrelay-meta
         MONTHLY_REQUEST_LIMIT: "400"
   HttpApi:
     CorsConfiguration:
@@ -52,7 +52,7 @@ Resources:
   ScheduleTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: prac-mode-schedule
+      TableName: railrelay-schedule
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: trainNo
@@ -68,7 +68,7 @@ Resources:
   JourneyTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: prac-mode-journeys
+      TableName: railrelay-journeys
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: journeyId
@@ -83,7 +83,7 @@ Resources:
   MetaTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: prac-mode-meta
+      TableName: railrelay-meta
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: pk
@@ -98,13 +98,13 @@ Resources:
   AlertsTopic:
     Type: AWS::SNS::Topic
     Properties:
-      TopicName: prac-mode-alerts
+      TopicName: railrelay-alerts
       DisplayName: RailRelay  
 
   CheckJourneyFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-check-journey
+      FunctionName: railrelay-check-journey
       CodeUri: backend/
       Handler: check_journey.app.handler
       Environment:
@@ -126,7 +126,7 @@ Resources:
   TrainsApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-trains-api
+      FunctionName: railrelay-trains-api
       CodeUri: backend/
       Handler: trains_api.app.handler
       Environment:
@@ -148,7 +148,7 @@ Resources:
   RoutesApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-routes-api
+      FunctionName: railrelay-routes-api
       CodeUri: backend/
       Handler: routes_api.app.handler
       Timeout: 29
@@ -172,7 +172,7 @@ Resources:
   AvailabilityApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-availability-api
+      FunctionName: railrelay-availability-api
       CodeUri: backend/
       Handler: availability_api.app.handler
       Environment:
@@ -195,7 +195,7 @@ Resources:
   EmailsApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-emails-api
+      FunctionName: railrelay-emails-api
       CodeUri: backend/
       Handler: emails_api.app.handler
       Environment:
@@ -225,7 +225,7 @@ Resources:
   JourneysApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-journeys-api
+      FunctionName: railrelay-journeys-api
       CodeUri: backend/
       Handler: journeys_api.app.handler
       Timeout: 29
@@ -284,7 +284,7 @@ Resources:
   MonitorFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: prac-mode-monitor
+      FunctionName: railrelay-monitor
       CodeUri: backend/
       Handler: monitor.app.handler
       Timeout: 120
