@@ -42,83 +42,105 @@ function liveLine(leg) {
   return `Train has not started (${leg.live_status || 'status unknown'}). RailRadar’s estimate: about ${mins} min late at arrival.`
 }
 
-function LegCard({ leg }) {
-  if (!leg.ok) return <div className="card bad">{leg.train ? `Train ${leg.train}: ` : ''}{leg.error}</div>
-  return (
-    <div className="card">
-      <div className="title">{leg.name || leg.train} <span className="muted">({leg.train})</span></div>
-      <div>{leg.from} → {leg.to} on {ymd(leg.scheduled_departure)}</div>
-      <div className="times">
-        <span>Departs {hhmm(leg.scheduled_departure)}{leg.boarding_delay > 0 && <b> → {hhmm(leg.predicted_departure)}</b>}</span>
-        <span>Arrives {hhmm(leg.scheduled_arrival)}{leg.arrival_delay > 0 && <b> → {hhmm(leg.predicted_arrival)}</b>}</span>
-      </div>
-      {!leg.runs && <div className="warn">This train does not run on that date.</div>}
-      <div className="muted small">{liveLine(leg)}</div>
-    </div>
-  )
-}
-
-function Verdict({ data }) {
-  const [alts, setAlts] = useState({})
-  const finalTo = data.legs.filter((l) => l.ok).at(-1)?.to
-
-  const loadAlts = async (i, c) => {
-    setAlts((a) => ({ ...a, [i]: { loading: true } }))
-    try {
-      const out = await api('/routes', { from: c.station, to: finalTo, after: c.predicted_arrival })
-      setAlts((a) => ({ ...a, [i]: { options: out.options, added: out.added, note: out.note } }))
-    } catch (e) {
-      setAlts((a) => ({ ...a, [i]: { error: e.message } }))
-    }
+function Close({ onClick, label = 'Dismiss' }) {
+    return <button className="close" aria-label={label} title={label} onClick={onClick}>×</button>
   }
 
-  return (
-    <section>
-      {data.legs.map((l, i) => <LegCard key={i} leg={l} />)}
-      {data.connections.map((c, i) => {
-        if (!c.ok) return <div className="card bad" key={i}>{c.error}</div>
-        const buf = c.buffer_min ?? 10
-        const differ = c.to_station && c.to_station !== c.station
-        const kind = differ ? `${buf}-minute travel time` : `${buf}-minute change time`
-        const place = differ ? `from ${c.station} to ${c.to_station}` : `at ${c.station}`
-        const spare = c.slack_min > 360
-          ? `Long wait of about ${Math.round(c.slack_min / 60)} hours`
-          : c.slack_min >= 0
-            ? `${c.slack_min} min to spare after the ${kind}`
-            : `${-c.slack_min} min short of the ${kind}`
-        const lateWord = c.from_status && c.from_status !== 'running' ? 'is estimated to be' : 'is running'
-        const alt = alts[i]
-        return (
-          <div className={`card conn ${c.status}`} key={i}>
-            <div className="title">{LABEL[c.status]} connection {place}</div>
-            {c.from_live && c.from_delay > 0 && (
-              <div>{c.from_train} {lateWord} about {Math.round(c.from_delay)} min late.</div>
-            )}
-            {c.next_train_delay > 0 && (
-              <div>{c.to_train} is also running about {Math.round(c.next_train_delay)} min late; we counted half of that.</div>
-            )}            
-            <div>{c.from_train} arrives about {hhmm(c.predicted_arrival)}; {c.to_train} leaves about {hhmm(c.next_departure)}.</div>
-            <div className="muted small">{spare}</div>
-            {c.status !== 'safe' && finalTo && !alt && (
-              <button className="ghost" onClick={() => loadAlts(i, c)}>See alternate journey options</button>
-            )}
-            {alt?.loading && <p className="muted">Searching… new trains may be loaded, which can take up to 20 seconds.</p>}
-            {alt?.error && <div className="msg err">{alt.error}</div>}
-            {alt?.options && (
-              <>
-                {alt.added > 0 && <p className="muted small">Loaded {alt.added} new train{alt.added > 1 ? 's' : ''} for this search.</p>}
-                {alt.note && <p className="muted small">{alt.note}</p>}
-                {alt.options.length
-                  ? <><h4>Other ways to reach {finalTo} from {c.station}</h4><RouteTable options={alt.options} /></>
-                  : <p className="muted">No other trains found within the next 24 hours.</p>}
-              </>
-            )}
-          </div>
-        )
-      })}
-    </section>
-  )
+
+function LegCard({ leg, onClose }) {
+if (!leg.ok) {
+    return (
+    <div className="card bad">
+        {leg.train ? `Train ${leg.train}: ` : ''}{leg.error}
+        <Close onClick={onClose} />
+    </div>
+    )
 }
+return (
+    <div className="card">
+    <Close onClick={onClose} />
+    <div className="title">{leg.name || leg.train} <span className="muted">({leg.train})</span></div>
+    <div>{leg.from} → {leg.to} on {ymd(leg.scheduled_departure)}</div>
+    <div className="times">
+        <span>Departs {hhmm(leg.scheduled_departure)}{leg.boarding_delay > 0 && <b> → {hhmm(leg.predicted_departure)}</b>}</span>
+        <span>Arrives {hhmm(leg.scheduled_arrival)}{leg.arrival_delay > 0 && <b> → {hhmm(leg.predicted_arrival)}</b>}</span>
+    </div>
+    {!leg.runs && <div className="warn">This train does not run on that date.</div>}
+    <div className="muted small">{liveLine(leg)}</div>
+    </div>
+)
+}  
+
+function Verdict({ data }) {
+    const [alts, setAlts] = useState({})
+    const [gone, setGone] = useState({})
+    const hide = (k) => setGone((g) => ({ ...g, [k]: true }))
+    const finalTo = data.legs.filter((l) => l.ok).at(-1)?.to
+  
+    const loadAlts = async (i, c) => {
+      setAlts((a) => ({ ...a, [i]: { loading: true } }))
+      try {
+        const out = await api('/routes', { from: c.station, to: finalTo, after: c.predicted_arrival })
+        setAlts((a) => ({ ...a, [i]: { options: out.options, added: out.added, note: out.note } }))
+      } catch (e) {
+        setAlts((a) => ({ ...a, [i]: { error: e.message } }))
+      }
+    }
+  
+    return (
+      <section>
+        {data.legs.map((l, i) => (
+          gone[`l${i}`] ? null : <LegCard key={i} leg={l} onClose={() => hide(`l${i}`)} />
+        ))}
+        {data.connections.map((c, i) => {
+          if (gone[`c${i}`]) return null
+          if (!c.ok) {
+            return <div className="card bad" key={i}>{c.error}<Close onClick={() => hide(`c${i}`)} /></div>
+          }
+          const buf = c.buffer_min ?? 10
+          const differ = c.to_station && c.to_station !== c.station
+          const kind = differ ? `${buf}-minute travel time` : `${buf}-minute change time`
+          const place = differ ? `from ${c.station} to ${c.to_station}` : `at ${c.station}`
+          const spare = c.slack_min > 360
+            ? `Long wait of about ${Math.round(c.slack_min / 60)} hours`
+            : c.slack_min >= 0
+              ? `${c.slack_min} min to spare after the ${kind}`
+              : `${-c.slack_min} min short of the ${kind}`
+          const lateWord = c.from_status && c.from_status !== 'running' ? 'is estimated to be' : 'is running'
+          const alt = alts[i]
+          return (
+            <div className={`card conn ${c.status}`} key={i}>
+              <Close onClick={() => hide(`c${i}`)} />
+              <div className="title">{LABEL[c.status]} connection {place}</div>
+              {c.from_live && c.from_delay > 0 && (
+                <div>{c.from_train} {lateWord} about {Math.round(c.from_delay)} min late.</div>
+              )}
+              {c.next_train_delay > 0 && (
+                <div>{c.to_train} is also running about {Math.round(c.next_train_delay)} min late; we counted half of that.</div>
+              )}
+              <div>{c.from_train} arrives about {hhmm(c.predicted_arrival)}; {c.to_train} leaves about {hhmm(c.next_departure)}.</div>
+              <div className="muted small">{spare}</div>
+              {c.status !== 'safe' && finalTo && !alt && (
+                <button className="ghost" onClick={() => loadAlts(i, c)}>See alternate journey options</button>
+              )}
+              {alt?.loading && <p className="muted">Searching… new trains may be loaded, which can take up to 20 seconds.</p>}
+              {alt?.error && <div className="msg err">{alt.error}</div>}
+              {alt?.options && (
+                <>
+                  {alt.added > 0 && <p className="muted small">Loaded {alt.added} new train{alt.added > 1 ? 's' : ''} for this search.</p>}
+                  {alt.note && <p className="muted small">{alt.note}</p>}
+                  {alt.options.length
+                    ? <><h4>Other ways to reach {finalTo} from {c.station}</h4><RouteTable options={alt.options} /></>
+                    : <p className="muted">No other trains found within the next 24 hours.</p>}
+                </>
+              )}
+            </div>
+          )
+        })}
+      </section>
+    )
+  }
+
 
 export default function Track({ stopId = '' }) {
   const [date, setDate] = useState(today())
@@ -405,11 +427,14 @@ export default function Track({ stopId = '' }) {
         </div>
       )}
 
-      {error && <div className="msg err" role="alert">{error}</div>}
+      {error && (
+        <div className="msg err dismissible" role="alert">{error}<Close onClick={() => setError('')} /></div>
+      )}
       {tracked && (
-        <div className="msg ok">
+        <div className="msg ok dismissible">
           Tracking started. You’ll get an email at {maskEmail(cleanEmail)} if a train is running late or a connection
           looks tight or missed. Manage it under Tracking Now.
+          <Close onClick={() => setTracked(false)} />
         </div>
       )}
 
@@ -428,6 +453,7 @@ export default function Track({ stopId = '' }) {
         </div>
       )}
 
+      {result && <p><button className="link" onClick={() => setResult(null)}>Clear results</button></p>}
       {result && <Verdict key={run} data={result} />}
     </section>
   )

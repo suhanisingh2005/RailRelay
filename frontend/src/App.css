@@ -83,6 +83,11 @@ td { padding: 14px 16px; border-bottom: 1px solid var(--soft); vertical-align: m
 .gate { margin: 14px 0; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
 .gate .inline input { max-width: 200px; }
 .gate p { margin: 0 0 10px; }
+.card, .msg { position: relative; }
+.close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.close:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+.card .title { padding-right: 32px; }
+.msg.dismissible { padding-right: 44px; }
 @media (max-width: 560px) {
   .top { padding: 0 16px; }
   .legrow { grid-template-columns: 1fr 1fr; }
