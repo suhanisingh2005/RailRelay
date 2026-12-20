@@ -2,9 +2,8 @@
 
 **Know before you leave home which train connection you’ll miss, and what to take instead.**
 
-Built for WinterHacks (WeMakeDevs × AWS) · [Live app](https://railrelay.amplify.app/) · [Demo video](VIDEO_URL)
+Built for WinterHacks (WeMakeDevs × AWS) · [Live app](https://railrelay.amplify.app/) · [Demo video](https://youtu.be/as34bfqFO9E)
 
-![Alternate journeys and the connection verdict](docs/screenshots/alternatives.png)
 
 ## The problem
 
@@ -16,12 +15,12 @@ RailRelay does that arithmetic. You enter your trains and stations, it reads liv
 
 - **Check a journey now.** Up to 4 trains, each with a boarding and a getting-off station. Live delays are applied to every train, and each change gets a verdict.
 - **Alternatives in one click.** If a change is tight or missed, see other ways to reach your destination from that station, starting from when you would really arrive.
-- **See Journey.** Search any two stations. Direct trains are looked up live and saved; routes with a change use stored schedules. Results show total time, layovers and a link to IRCTC.
+- **See Journey.** Search any two stations. Direct trains are looked up live and saved; routes with a change use stored schedules. Results show total time, layovers and a link to IRCTC (Seat Availability switched off, needed paid api plan).
 - **Email alerts for tracked journeys.** Verified by Amazon SNS’s own confirmation email. You are emailed when:
   - a connection turns tight or missed,
   - your first train will leave 30+ minutes late (and again for each further 30),
   - your last train will arrive 30+ minutes late (and again for each further 30).
-    Every alert has a one-click stop-tracking link, and connection alerts also link to alternative routes. Nothing is sent twice.  
+  -Every alert has a one-click stop-tracking link, and connection alerts also link to alternative routes. Nothing is sent twice.  
 - **Manage tracking.** A “Tracking Now” table with Stop buttons. A 6-digit emailed code proves it is you before tracking or listing trips. Maximum 3 active journeys per email; duplicates are refused.
 - **Careful with travel between different stations.** If your next train leaves from another station, you enter the travel time, and it replaces the usual 10-minute change time.
 - **Own data budget.** The free data plan allows 500 requests a month, so everything is cached and a hard cap guards the quota.
@@ -89,13 +88,19 @@ flowchart LR
 | **CloudFormation / SAM** | The entire backend is one `template.yaml`, deployed with one command |
 | **IAM, CloudWatch** | Least-privilege policy per function, and logs for debugging |
 
+(Figure generated with the help of Claude)
+
+
+![RailRelay architecture](assets/archiDiagram.drawio(1).png)
+(Diagram made in Diagrams.net)
+
 ## Stack
 
 React + Vite · Python 3.14 · AWS SAM · pytest (100+ tests) · RailRadar API for train data
 
 ## Try it
 
-1. Open the [live app](LIVE_URL). On **Track**, enter train `12034` NDLS → CNB and add train `12424` CNB → PRYJ. The date should be a day when both run (12034 does not run on Sundays).
+1. Open the [live app](https://railrelay.amplify.app/). On **Track**, enter train `12034` NDLS → CNB and add train `12424` CNB → PRYJ. The date should be a day when both run (12034 does not run on Sundays).
 2. Press **Check now**. The change at Kanpur is tight even when both trains are on time.
 3. Press **See alternate journey options**.
 4. To get alerts, press **Verify** and confirm the AWS email, then **Track this journey** and enter the emailed code.
@@ -130,12 +135,12 @@ Needs an AWS account, the SAM CLI, and a RailRadar API key (the free plan works)
 
 ## Known limits
 
-- Delay figures come from RailRadar. RailRelay does not predict delays itself yet.
-- Routes with a change only use trains already stored. Direct trains are found live for any pair of stations.
+- Delay figures  and live status come from RailRadar.
+- Routes with a change only use trains already stored (else would need a good number of api reqs). Direct trains are found live for any pair of stations.
 - Live seat counts are built but switched off, because the data provider requires a paid plan. Each journey links to IRCTC instead.
 - Alerts are email only, sent from SNS (“AWS Notifications” infrastructure). A trip tracked from one browser can be managed from another only through the emailed code.
 - The change time is fixed at 10 minutes (or your own number for different stations). It does not re-plan after a missed connection.
-- Tracking is limited to 3 journeys per email and runs every 30 minutes.
+- Tracking is limited to 3 journeys per email for now and runs every 30 minutes.
 
 ## Improvements
 
